@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tính Toán Cáp Điện</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --border:#e2e5ea; --text:#1c2230; --muted:#6b7280;
+    --brand:#1d6fd6; --brand-dark:#155ab3; --brand-light:#e8f1fc;
+    --ok:#178a4c; --ok-bg:#e7f7ee; --warn:#b8860b; --warn-bg:#fff6e0; --bad:#c0392b; --bad-bg:#fdecec;
+    --radius:12px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14171c; --card:#1c2028; --border:#2b303a; --text:#e6e8ec; --muted:#9aa2b1;
+      --brand:#4a9dff; --brand-dark:#3b82e0; --brand-light:#1c2a3d;
+      --ok:#4fd487; --ok-bg:#12301f; --warn:#e0b84a; --warn-bg:#3a2f0f; --bad:#ff6b5e; --bad-bg:#3a1614; }
+  }
+  :root[data-theme="dark"]{ --bg:#14171c; --card:#1c2028; --border:#2b303a; --text:#e6e8ec; --muted:#9aa2b1;
+    --brand:#4a9dff; --brand-dark:#3b82e0; --brand-light:#1c2a3d;
+    --ok:#4fd487; --ok-bg:#12301f; --warn:#e0b84a; --warn-bg:#3a2f0f; --bad:#ff6b5e; --bad-bg:#3a1614; }
+  :root[data-theme="light"]{ --bg:#f5f6f8; --card:#ffffff; --border:#e2e5ea; --text:#1c2230; --muted:#6b7280;
+    --brand:#1d6fd6; --brand-dark:#155ab3; --brand-light:#e8f1fc;
+    --ok:#178a4c; --ok-bg:#e7f7ee; --warn:#b8860b; --warn-bg:#fff6e0; --bad:#c0392b; --bad-bg:#fdecec; }
+
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:980px; margin:0 auto; padding:20px 16px 60px;}
+  header.app{margin-bottom:18px;}
+  header.app h1{font-size:1.5rem; margin:0 0 4px;}
+  header.app p{margin:0; color:var(--muted); font-size:.92rem;}
+
+  .tabs{display:flex; flex-wrap:wrap; gap:8px; margin:18px 0;}
+  .tab-btn{
+    flex:1 1 auto; min-width:150px; padding:10px 14px; border-radius:10px; border:1px solid var(--border);
+    background:var(--card); color:var(--text); font-size:.88rem; font-weight:600; cursor:pointer; text-align:center;
+    transition:background .15s, color .15s, border-color .15s;
+  }
+  .tab-btn.active{background:var(--brand); border-color:var(--brand); color:#fff;}
+
+  .panel{display:none; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); padding:20px; }
+  .panel.active{display:block;}
+  .panel h2{margin-top:0; font-size:1.15rem;}
+  .panel .desc{color:var(--muted); font-size:.85rem; margin-top:-6px; margin-bottom:18px;}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fit, minmax(210px,1fr)); gap:14px; margin-bottom:8px;}
+  .field label{display:block; font-size:.82rem; font-weight:600; margin-bottom:5px; color:var(--muted);}
+  .field input, .field select{
+    width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:.95rem;
+  }
+  .field input:focus, .field select:focus{outline:2px solid var(--brand); outline-offset:1px;}
+  .seg{display:flex; border:1px solid var(--border); border-radius:8px; overflow:hidden;}
+  .seg button{flex:1; padding:8px 10px; border:none; background:var(--bg); color:var(--text); cursor:pointer; font-size:.88rem; font-weight:600;}
+  .seg button.active{background:var(--brand); color:#fff;}
+
+  .actions{margin:18px 0 6px;}
+  .btn{
+    background:var(--brand); color:#fff; border:none; padding:10px 20px; border-radius:8px; font-size:.95rem; font-weight:700; cursor:pointer;
+  }
+  .btn:hover{background:var(--brand-dark);}
+  .btn.secondary{background:transparent; color:var(--brand); border:1px solid var(--brand);}
+
+  .result{margin-top:16px; border-radius:10px; padding:14px 16px; border:1px solid var(--border); background:var(--bg);}
+  .result.ok{background:var(--ok-bg); border-color:var(--ok);}
+  .result.warn{background:var(--warn-bg); border-color:var(--warn);}
+  .result.bad{background:var(--bad-bg); border-color:var(--bad);}
+  .result-row{display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:.92rem; border-bottom:1px dashed var(--border);}
+  .result-row:last-child{border-bottom:none;}
+  .result-row .k{color:var(--muted);}
+  .result-row .v{font-weight:700;}
+  .result-title{font-weight:800; font-size:1rem; margin-bottom:8px; display:flex; align-items:center; gap:8px;}
+
+  table.tbl{width:100%; border-collapse:collapse; font-size:.85rem; margin-top:10px;}
+  table.tbl th, table.tbl td{border:1px solid var(--border); padding:6px 8px; text-align:center;}
+  table.tbl th{background:var(--brand-light); font-weight:700;}
+  table.tbl td input{width:64px; padding:4px; border:1px solid var(--border); border-radius:6px; background:var(--card); color:var(--text); text-align:center; font-size:.82rem;}
+  .table-wrap{overflow-x:auto;}
+  details{margin-top:16px;}
+  details summary{cursor:pointer; font-size:.85rem; font-weight:600; color:var(--brand);}
+  .note{font-size:.78rem; color:var(--muted); margin-top:10px; line-height:1.5;}
+  .pill{display:inline-block; font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:20px; background:var(--brand-light); color:var(--brand-dark);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="app">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px;">
+      <div>
+        <h1>⚡ Tính Toán Cáp Điện</h1>
+        <p>Công cụ hỗ trợ chọn tiết diện dây dẫn, kiểm tra sụt áp, dòng ngắn mạch và quy đổi công suất — dùng cho thiết kế điện hạ thế.</p>
+      </div>
+      <a href="so-do-cap-dien.html" style="font-size:.8rem; color:var(--brand); text-decoration:none; font-weight:600; white-space:nowrap;">🧭 Sơ đồ cáp điện toàn nhà máy →</a>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn active" data-tab="sizing">Chọn tiết diện dây</button>
+    <button class="tab-btn" data-tab="vdrop">Sụt áp</button>
+    <button class="tab-btn" data-tab="scc">Dòng ngắn mạch</button>
+    <button class="tab-btn" data-tab="power">Quy đổi công suất</button>
+  </nav>
+
+  <!-- ============ TAB 1: SIZING ============ -->
+  <section class="panel active" id="panel-sizing">
+    <h2>Chọn tiết diện dây theo dòng tải</h2>
+    <p class="desc">Nhập công suất hoặc dòng điện tải, công cụ tính dòng điện tính toán và đề xuất tiết diện dây phù hợp dựa trên bảng dòng điện cho phép (dây đồng, cách điện PVC, đặt trong không khí).</p>
+
+    <div class="grid">
+      <div class="field">
+        <label>Hệ thống</label>
+        <div class="seg" id="sz-phase">
+          <button class="active" data-val="3">3 pha</button>
+          <button data-val="1">1 pha</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Nhập theo</label>
+        <div class="seg" id="sz-mode">
+          <button class="active" data-val="P">Công suất (kW)</button>
+          <button data-val="I">Dòng điện (A)</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Điện áp (V)</label>
+        <input type="number" id="sz-U" value="380">
+      </div>
+      <div class="field">
+        <label>Hệ số công suất cosφ</label>
+        <input type="number" id="sz-cos" value="0.85" step="0.01" min="0.1" max="1">
+      </div>
+      <div class="field" id="sz-P-field">
+        <label>Công suất P (kW)</label>
+        <input type="number" id="sz-P" value="30">
+      </div>
+      <div class="field" id="sz-I-field" style="display:none">
+        <label>Dòng điện tải I (A)</label>
+        <input type="number" id="sz-I" value="50">
+      </div>
+      <div class="field">
+        <label>Vật liệu dây dẫn</label>
+        <select id="sz-material">
+          <option value="Cu">Đồng (Cu)</option>
+          <option value="Al">Nhôm (Al)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Nhiệt độ môi trường (°C)</label>
+        <select id="sz-temp">
+          <option value="25">25°C</option>
+          <option value="30" selected>30°C</option>
+          <option value="35">35°C</option>
+          <option value="40">40°C</option>
+          <option value="45">45°C</option>
+          <option value="50">50°C</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Số mạch đi chung / máng cáp</label>
+        <select id="sz-group">
+          <option value="1">1 mạch</option>
+          <option value="2">2 mạch</option>
+          <option value="3">3 mạch</option>
+          <option value="4">4 mạch</option>
+          <option value="6">6 mạch</option>
+          <option value="9">9 mạch</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Hệ số dự phòng (k an toàn)</label>
+        <input type="number" id="sz-safety" value="1.25" step="0.05" min="1">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="calcSizing()">Tính toán</button>
+    </div>
+    <div id="sz-result"></div>
+
+    <details>
+      <summary>Xem / chỉnh sửa bảng dòng điện cho phép (mặc định, tại 30°C, 1 mạch, đặt trong không khí)</summary>
+      <div class="table-wrap">
+        <table class="tbl" id="ampacity-table"></table>
+      </div>
+      <p class="note">Bảng tham khảo mức dòng điện cho phép lâu dài của cáp đồng bọc PVC/XLPE đặt trong không khí (tương tự phương pháp lắp đặt trong TCVN 9207 / IEC 60364-5-52 phương pháp C). Với nhôm, giá trị được quy đổi ≈ 0.78 lần so với đồng. Bạn có thể sửa trực tiếp các ô để dùng bảng tra riêng của dự án / catalog nhà sản xuất cáp.</p>
+    </details>
+  </section>
+
+  <!-- ============ TAB 2: VOLTAGE DROP ============ -->
+  <section class="panel" id="panel-vdrop">
+    <h2>Kiểm tra sụt áp trên dây dẫn</h2>
+    <p class="desc">Tính phần trăm sụt áp từ nguồn đến tải và so sánh với ngưỡng cho phép (thường ≤ 5% theo quy định thiết kế điện hạ thế).</p>
+
+    <div class="grid">
+      <div class="field">
+        <label>Hệ thống</label>
+        <div class="seg" id="vd-phase">
+          <button class="active" data-val="3">3 pha</button>
+          <button data-val="1">1 pha</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Điện áp (V)</label>
+        <input type="number" id="vd-U" value="380">
+      </div>
+      <div class="field">
+        <label>Dòng điện tải I (A)</label>
+        <input type="number" id="vd-I" value="50">
+      </div>
+      <div class="field">
+        <label>Hệ số công suất cosφ</label>
+        <input type="number" id="vd-cos" value="0.85" step="0.01" min="0.1" max="1">
+      </div>
+      <div class="field">
+        <label>Chiều dài dây (m)</label>
+        <input type="number" id="vd-L" value="100">
+      </div>
+      <div class="field">
+        <label>Tiết diện dây (mm²)</label>
+        <input type="number" id="vd-S" value="16">
+      </div>
+      <div class="field">
+        <label>Vật liệu dây dẫn</label>
+        <select id="vd-material">
+          <option value="Cu">Đồng (Cu) — ρ = 0.0175 Ω·mm²/m</option>
+          <option value="Al">Nhôm (Al) — ρ = 0.028 Ω·mm²/m</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Điện kháng x0 (Ω/km) <span class="pill">nâng cao</span></label>
+        <input type="number" id="vd-x0" value="0.08" step="0.01">
+      </div>
+      <div class="field">
+        <label>Ngưỡng sụt áp cho phép (%)</label>
+        <input type="number" id="vd-limit" value="5" step="0.5">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="calcVdrop()">Tính toán</button>
+    </div>
+    <div id="vd-result"></div>
+  </section>
+
+  <!-- ============ TAB 3: SHORT CIRCUIT ============ -->
+  <section class="panel" id="panel-scc">
+    <h2>Tính khả năng chịu dòng ngắn mạch</h2>
+    <p class="desc">Kiểm tra tiết diện cáp có chịu được nhiệt phát sinh do dòng ngắn mạch trong thời gian bảo vệ cắt hay không, theo công thức S<sub>min</sub> = I<sub>sc</sub>·√t / k.</p>
+
+    <div class="grid">
+      <div class="field">
+        <label>Dòng ngắn mạch sự cố I<sub>sc</sub> (kA)</label>
+        <input type="number" id="scc-I" value="10">
+      </div>
+      <div class="field">
+        <label>Thời gian cắt của bảo vệ t (giây)</label>
+        <input type="number" id="scc-t" value="0.5" step="0.05">
+      </div>
+      <div class="field">
+        <label>Vật liệu / cách điện dây dẫn</label>
+        <select id="scc-k">
+          <option value="115">Đồng (Cu) - cách điện PVC (k=115)</option>
+          <option value="143">Đồng (Cu) - cách điện XLPE (k=143)</option>
+          <option value="76">Nhôm (Al) - cách điện PVC (k=76)</option>
+          <option value="94">Nhôm (Al) - cách điện XLPE (k=94)</option>
+          <option value="custom">Tự nhập hệ số k</option>
+        </select>
+      </div>
+      <div class="field" id="scc-k-custom-field" style="display:none">
+        <label>Hệ số k tự nhập</label>
+        <input type="number" id="scc-k-custom" value="115">
+      </div>
+      <div class="field">
+        <label>Tiết diện cáp đang chọn (mm²)</label>
+        <input type="number" id="scc-S" value="35">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="calcSCC()">Tính toán</button>
+    </div>
+    <div id="scc-result"></div>
+    <p class="note">Hệ số k lấy theo bảng IEC 60364-4-43 / TCVN 7447-4-43, áp dụng cho dây dẫn có nhiệt độ đầu ~70°C (PVC) hoặc ~90°C (XLPE) trước sự cố. Với các điều kiện đặc biệt (nhiệt độ ban đầu khác, loại cách điện khác), nên tra lại hệ số k cụ thể.</p>
+  </section>
+
+  <!-- ============ TAB 4: POWER CONVERSION ============ -->
+  <section class="panel" id="panel-power">
+    <h2>Quy đổi công suất ⇄ dòng điện</h2>
+    <p class="desc">Chuyển đổi qua lại giữa công suất (kW/kVA) và dòng điện (A) cho hệ 1 pha hoặc 3 pha.</p>
+
+    <div class="grid">
+      <div class="field">
+        <label>Hệ thống</label>
+        <div class="seg" id="pw-phase">
+          <button class="active" data-val="3">3 pha</button>
+          <button data-val="1">1 pha</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Chiều quy đổi</label>
+        <div class="seg" id="pw-mode">
+          <button class="active" data-val="toI">Công suất → Dòng điện</button>
+          <button data-val="toP">Dòng điện → Công suất</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Điện áp (V)</label>
+        <input type="number" id="pw-U" value="380">
+      </div>
+      <div class="field">
+        <label>Hệ số công suất cosφ</label>
+        <input type="number" id="pw-cos" value="0.85" step="0.01" min="0.1" max="1">
+      </div>
+      <div class="field" id="pw-P-field">
+        <label>Công suất tác dụng P (kW)</label>
+        <input type="number" id="pw-P" value="30">
+      </div>
+      <div class="field" id="pw-I-field" style="display:none">
+        <label>Dòng điện I (A)</label>
+        <input type="number" id="pw-I" value="53.4">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" onclick="calcPower()">Tính toán</button>
+    </div>
+    <div id="pw-result"></div>
+  </section>
+</div>
+
+<script>
+// ---------- Tabs ----------
+document.getElementById('tabs').addEventListener('click', e=>{
+  const btn = e.target.closest('.tab-btn');
+  if(!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+});
+
+// generic segmented control binder
+function bindSeg(id){
+  const el = document.getElementById(id);
+  el.addEventListener('click', e=>{
+    const b = e.target.closest('button');
+    if(!b) return;
+    [...el.children].forEach(c=>c.classList.remove('active'));
+    b.classList.add('active');
+  });
+}
+['sz-phase','sz-mode','vd-phase','pw-phase','pw-mode'].forEach(bindSeg);
+
+function segVal(id){
+  return document.getElementById(id).querySelector('.active').dataset.val;
+}
+
+// toggle sizing input mode
+document.getElementById('sz-mode').addEventListener('click', ()=>{
+  const mode = segVal('sz-mode');
+  document.getElementById('sz-P-field').style.display = mode==='P' ? '' : 'none';
+  document.getElementById('sz-I-field').style.display = mode==='I' ? '' : 'none';
+});
+document.getElementById('pw-mode').addEventListener('click', ()=>{
+  const mode = segVal('pw-mode');
+  document.getElementById('pw-P-field').style.display = mode==='toI' ? '' : 'none';
+  document.getElementById('pw-I-field').style.display = mode==='toP' ? '' : 'none';
+});
+document.getElementById('scc-k').addEventListener('change', e=>{
+  document.getElementById('scc-k-custom-field').style.display = e.target.value==='custom' ? '' : 'none';
+});
+
+// ---------- Ampacity table (Cu, PVC insulation, in air) ----------
+// Base current ratings at 30°C reference, 1 circuit, in air (approximate, typical for PVC-insulated Cu cable multicore)
+const AMPACITY_BASE = [
+  {s:1.5,  i:19.5},
+  {s:2.5,  i:27},
+  {s:4,    i:36},
+  {s:6,    i:46},
+  {s:10,   i:63},
+  {s:16,   i:85},
+  {s:25,   i:110},
+  {s:35,   i:137},
+  {s:50,   i:167},
+  {s:70,   i:213},
+  {s:95,   i:258},
+  {s:120,  i:299},
+  {s:150,  i:344},
+  {s:185,  i:392},
+  {s:240,  i:461},
+  {s:300,  i:530},
+];
+
+// Temperature correction factors (reference 30°C = 1.0), typical PVC-insulated cable, ambient air
+const TEMP_FACTOR = {25:1.06, 30:1.00, 35:0.94, 40:0.87, 45:0.79, 50:0.71};
+// Grouping factor (number of circuits/cables touching, in air)
+const GROUP_FACTOR = {1:1.00, 2:0.80, 3:0.70, 4:0.65, 6:0.57, 9:0.50};
+const AL_FACTOR = 0.78; // approx factor to convert Cu ampacity to Al
+
+function buildAmpacityTable(){
+  const table = document.getElementById('ampacity-table');
+  let html = '<tr><th>Tiết diện (mm²)</th>';
+  AMPACITY_BASE.forEach(r=> html += `<th>${r.s}</th>`);
+  html += '</tr><tr><td>Dòng cho phép Cu (A)</td>';
+  AMPACITY_BASE.forEach(r=> html += `<td><input type="number" data-s="${r.s}" value="${r.i}"></td>`);
+  html += '</tr>';
+  table.innerHTML = html;
+}
+buildAmpacityTable();
+
+function getAmpacityTable(){
+  const inputs = document.querySelectorAll('#ampacity-table input');
+  const arr = [];
+  inputs.forEach(inp=> arr.push({s:parseFloat(inp.dataset.s), i:parseFloat(inp.value)}));
+  return arr;
+}
+
+// ---------- Tab 1: Sizing ----------
+function calcSizing(){
+  const phase = segVal('sz-phase');
+  const mode = segVal('sz-mode');
+  const U = parseFloat(document.getElementById('sz-U').value);
+  const cos = parseFloat(document.getElementById('sz-cos').value);
+  const material = document.getElementById('sz-material').value;
+  const temp = parseInt(document.getElementById('sz-temp').value);
+  const group = parseInt(document.getElementById('sz-group').value);
+  const safety = parseFloat(document.getElementById('sz-safety').value);
+  const resultEl = document.getElementById('sz-result');
+
+  if(!U || !cos || U<=0 || cos<=0){ resultEl.innerHTML = errBox('Vui lòng nhập điện áp và cosφ hợp lệ.'); return; }
+
+  let I;
+  if(mode==='P'){
+    const P = parseFloat(document.getElementById('sz-P').value);
+    if(!P || P<=0){ resultEl.innerHTML = errBox('Vui lòng nhập công suất hợp lệ.'); return; }
+    I = phase==='3' ? (P*1000)/(Math.sqrt(3)*U*cos) : (P*1000)/(U*cos);
+  } else {
+    I = parseFloat(document.getElementById('sz-I').value);
+    if(!I || I<=0){ resultEl.innerHTML = errBox('Vui lòng nhập dòng điện hợp lệ.'); return; }
+  }
+
+  const Idesign = I * safety;
+  const tempF = TEMP_FACTOR[temp] ?? 1;
+  const groupF = GROUP_FACTOR[group] ?? 1;
+  const combinedF = tempF * groupF;
+
+  const table = getAmpacityTable();
+  let chosen = null;
+  for(const row of table){
+    const rated = row.i * combinedF * (material==='Al' ? AL_FACTOR : 1);
+    if(rated >= Idesign){ chosen = {...row, rated}; break; }
+  }
+
+  let html = `<div class="result ${chosen ? 'ok' : 'bad'}">`;
+  html += `<div class="result-title">${chosen ? '✅' : '⚠️'} Kết quả tính toán</div>`;
+  html += rowHtml('Dòng điện tải tính toán (I)', I.toFixed(2)+' A');
+  html += rowHtml('Hệ số dự phòng', 'x'+safety);
+  html += rowHtml('Dòng điện thiết kế (I × k)', Idesign.toFixed(2)+' A');
+  html += rowHtml('Hệ số hiệu chỉnh nhiệt độ', tempF.toFixed(2));
+  html += rowHtml('Hệ số hiệu chỉnh số mạch', groupF.toFixed(2));
+  if(chosen){
+    html += rowHtml('Tiết diện dây đề xuất', chosen.s+' mm² ('+material+')');
+    html += rowHtml('Dòng cho phép sau hiệu chỉnh', chosen.rated.toFixed(1)+' A');
+  } else {
+    html += rowHtml('Tiết diện dây đề xuất', 'Vượt quá bảng tra — cần cáp lớn hơn 300 mm² hoặc đi song song nhiều lộ');
+  }
+  html += `</div>`;
+  resultEl.innerHTML = html;
+}
+
+// ---------- Tab 2: Voltage drop ----------
+function calcVdrop(){
+  const phase = segVal('vd-phase');
+  const U = parseFloat(document.getElementById('vd-U').value);
+  const I = parseFloat(document.getElementById('vd-I').value);
+  const cos = parseFloat(document.getElementById('vd-cos').value);
+  const L = parseFloat(document.getElementById('vd-L').value);
+  const S = parseFloat(document.getElementById('vd-S').value);
+  const material = document.getElementById('vd-material').value;
+  const x0 = parseFloat(document.getElementById('vd-x0').value); // ohm/km
+  const limit = parseFloat(document.getElementById('vd-limit').value);
+  const resultEl = document.getElementById('vd-result');
+
+  if([U,I,cos,L,S].some(v=>!v || v<=0)){ resultEl.innerHTML = errBox('Vui lòng nhập đầy đủ các giá trị hợp lệ (>0).'); return; }
+
+  const rho = material==='Cu' ? 0.0175 : 0.028; // ohm*mm2/m
+  const R = rho * L / S; // ohm (one-way)
+  const X = (x0/1000) * L; // ohm (one-way)
+  const sinPhi = Math.sqrt(Math.max(0, 1 - cos*cos));
+
+  let dU;
+  if(phase==='3'){
+    dU = Math.sqrt(3) * I * (R*cos + X*sinPhi);
+  } else {
+    dU = 2 * I * (R*cos + X*sinPhi);
+  }
+  const pct = (dU / U) * 100;
+  const status = pct <= limit ? 'ok' : (pct <= limit*1.2 ? 'warn' : 'bad');
+  const icon = status==='ok' ? '✅' : (status==='warn' ? '⚠️' : '❌');
+
+  let html = `<div class="result ${status}">`;
+  html += `<div class="result-title">${icon} Kết quả sụt áp</div>`;
+  html += rowHtml('Điện trở dây (một chiều)', R.toFixed(4)+' Ω');
+  html += rowHtml('Điện kháng dây (một chiều)', X.toFixed(4)+' Ω');
+  html += rowHtml('Sụt áp tuyệt đối (ΔU)', dU.toFixed(2)+' V');
+  html += rowHtml('Phần trăm sụt áp (%ΔU)', pct.toFixed(2)+' %');
+  html += rowHtml('Ngưỡng cho phép', limit+' %');
+  html += rowHtml('Kết luận', pct<=limit ? 'Đạt yêu cầu' : 'Vượt ngưỡng — cần tăng tiết diện hoặc giảm chiều dài');
+  html += `</div>`;
+  resultEl.innerHTML = html;
+}
+
+// ---------- Tab 3: Short circuit ----------
+function calcSCC(){
+  const Isc = parseFloat(document.getElementById('scc-I').value); // kA
+  const t = parseFloat(document.getElementById('scc-t').value); // s
+  const kSel = document.getElementById('scc-k').value;
+  const k = kSel==='custom' ? parseFloat(document.getElementById('scc-k-custom').value) : parseFloat(kSel);
+  const S = parseFloat(document.getElementById('scc-S').value);
+  const resultEl = document.getElementById('scc-result');
+
+  if([Isc,t,k,S].some(v=>!v || v<=0)){ resultEl.innerHTML = errBox('Vui lòng nhập đầy đủ các giá trị hợp lệ (>0).'); return; }
+
+  const IscA = Isc * 1000; // A
+  const Smin = (IscA * Math.sqrt(t)) / k; // mm2
+  const ok = S >= Smin;
+
+  let html = `<div class="result ${ok ? 'ok' : 'bad'}">`;
+  html += `<div class="result-title">${ok ? '✅' : '❌'} Kết quả kiểm tra ngắn mạch</div>`;
+  html += rowHtml('Hệ số k sử dụng', k);
+  html += rowHtml('Tiết diện tối thiểu yêu cầu (S_min)', Smin.toFixed(2)+' mm²');
+  html += rowHtml('Tiết diện đang chọn', S+' mm²');
+  html += rowHtml('Kết luận', ok ? 'Cáp chịu được dòng ngắn mạch trong thời gian cắt đã cho' : 'Cáp KHÔNG đủ khả năng chịu nhiệt — cần tăng tiết diện hoặc giảm thời gian cắt bảo vệ');
+  html += `</div>`;
+  resultEl.innerHTML = html;
+}
+
+// ---------- Tab 4: Power conversion ----------
+function calcPower(){
+  const phase = segVal('pw-phase');
+  const mode = segVal('pw-mode');
+  const U = parseFloat(document.getElementById('pw-U').value);
+  const cos = parseFloat(document.getElementById('pw-cos').value);
+  const resultEl = document.getElementById('pw-result');
+
+  if(!U || !cos || U<=0 || cos<=0){ resultEl.innerHTML = errBox('Vui lòng nhập điện áp và cosφ hợp lệ.'); return; }
+
+  let html = `<div class="result ok"><div class="result-title">✅ Kết quả quy đổi</div>`;
+
+  if(mode==='toI'){
+    const P = parseFloat(document.getElementById('pw-P').value);
+    if(!P || P<=0){ resultEl.innerHTML = errBox('Vui lòng nhập công suất hợp lệ.'); return; }
+    const S_kVA = P / cos;
+    const I = phase==='3' ? (P*1000)/(Math.sqrt(3)*U*cos) : (P*1000)/(U*cos);
+    html += rowHtml('Công suất tác dụng P', P+' kW');
+    html += rowHtml('Công suất biểu kiến S', S_kVA.toFixed(2)+' kVA');
+    html += rowHtml('Dòng điện I', I.toFixed(2)+' A');
+  } else {
+    const I = parseFloat(document.getElementById('pw-I').value);
+    if(!I || I<=0){ resultEl.innerHTML = errBox('Vui lòng nhập dòng điện hợp lệ.'); return; }
+    const P = phase==='3' ? (Math.sqrt(3)*U*I*cos)/1000 : (U*I*cos)/1000;
+    const S_kVA = P / cos;
+    html += rowHtml('Dòng điện I', I+' A');
+    html += rowHtml('Công suất tác dụng P', P.toFixed(2)+' kW');
+    html += rowHtml('Công suất biểu kiến S', S_kVA.toFixed(2)+' kVA');
+  }
+  html += `</div>`;
+  resultEl.innerHTML = html;
+}
+
+// ---------- helpers ----------
+function rowHtml(k,v){
+  return `<div class="result-row"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+}
+function errBox(msg){
+  return `<div class="result bad"><div class="result-title">❌ Lỗi</div><div class="result-row"><span class="v">${msg}</span></div></div>`;
+}
+</script>
+</body>
+</html>

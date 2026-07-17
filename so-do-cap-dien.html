@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sơ Đồ Cáp Điện Nhà Máy</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --border:#e2e5ea; --text:#1c2230; --muted:#6b7280;
+    --brand:#1d6fd6; --brand-dark:#155ab3; --brand-light:#e8f1fc;
+    --ok:#178a4c; --ok-bg:#e7f7ee; --warn:#b8860b; --warn-bg:#fff6e0; --bad:#c0392b; --bad-bg:#fdecec;
+    --unknown:#7c3aed; --unknown-bg:#f1eafe;
+    --canvas:#fbfbfc; --radius:12px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#14171c; --card:#1c2028; --border:#2b303a; --text:#e6e8ec; --muted:#9aa2b1;
+      --brand:#4a9dff; --brand-dark:#3b82e0; --brand-light:#1c2a3d;
+      --ok:#4fd487; --ok-bg:#12301f; --warn:#e0b84a; --warn-bg:#3a2f0f; --bad:#ff6b5e; --bad-bg:#3a1614;
+      --unknown:#b794f6; --unknown-bg:#2a2340; --canvas:#191d24; }
+  }
+  :root[data-theme="dark"]{ --bg:#14171c; --card:#1c2028; --border:#2b303a; --text:#e6e8ec; --muted:#9aa2b1;
+    --brand:#4a9dff; --brand-dark:#3b82e0; --brand-light:#1c2a3d;
+    --ok:#4fd487; --ok-bg:#12301f; --warn:#e0b84a; --warn-bg:#3a2f0f; --bad:#ff6b5e; --bad-bg:#3a1614;
+    --unknown:#b794f6; --unknown-bg:#2a2340; --canvas:#191d24; }
+  :root[data-theme="light"]{ --bg:#f5f6f8; --card:#ffffff; --border:#e2e5ea; --text:#1c2230; --muted:#6b7280;
+    --brand:#1d6fd6; --brand-dark:#155ab3; --brand-light:#e8f1fc;
+    --ok:#178a4c; --ok-bg:#e7f7ee; --warn:#b8860b; --warn-bg:#fff6e0; --bad:#c0392b; --bad-bg:#fdecec;
+    --unknown:#7c3aed; --unknown-bg:#f1eafe; --canvas:#fbfbfc; }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0; height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .app{display:flex; flex-direction:column; height:100vh;}
+  header{padding:12px 16px; border-bottom:1px solid var(--border); background:var(--card);}
+  header h1{font-size:1.25rem; margin:0 0 2px;}
+  header p{margin:0; color:var(--muted); font-size:.82rem;}
+  header .nav-link{font-size:.8rem; color:var(--brand); text-decoration:none; font-weight:600;}
+
+  .toolbar{display:flex; flex-wrap:wrap; gap:6px; padding:8px 16px; border-bottom:1px solid var(--border); background:var(--card); align-items:center;}
+  .toolbar .grp{display:flex; gap:4px; flex-wrap:wrap; padding-right:8px; margin-right:8px; border-right:1px solid var(--border);}
+  .toolbar .grp:last-child{border-right:none;}
+  .tbtn{
+    background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:8px; padding:6px 10px;
+    font-size:.78rem; font-weight:600; cursor:pointer; white-space:nowrap; display:flex; align-items:center; gap:5px;
+  }
+  .tbtn:hover{border-color:var(--brand);}
+  .tbtn.active{background:var(--brand); border-color:var(--brand); color:#fff;}
+  .tbtn.primary{background:var(--brand); border-color:var(--brand); color:#fff;}
+  .tbtn.danger{color:var(--bad); border-color:var(--bad);}
+
+  .main{flex:1; display:flex; min-height:0;}
+  .canvas-wrap{flex:1; position:relative; background:var(--canvas); overflow:hidden; border-right:1px solid var(--border);}
+  svg#canvas{width:100%; height:100%; display:block; cursor:grab;}
+  svg#canvas.panning{cursor:grabbing;}
+  svg#canvas.connecting{cursor:crosshair;}
+
+  .hint-bar{position:absolute; top:8px; left:8px; background:var(--card); border:1px solid var(--border); border-radius:8px; padding:6px 12px; font-size:.78rem; color:var(--muted); max-width:min(90%,480px);}
+  .zoom-ctrl{position:absolute; bottom:10px; left:10px; display:flex; gap:4px;}
+  .zoom-ctrl button{width:30px; height:30px; border-radius:8px; border:1px solid var(--border); background:var(--card); color:var(--text); cursor:pointer; font-size:1rem;}
+
+  .sidebar{width:360px; flex-shrink:0; display:flex; flex-direction:column; background:var(--card);}
+  .side-tabs{display:flex; border-bottom:1px solid var(--border);}
+  .side-tabs button{flex:1; padding:10px 6px; border:none; background:transparent; color:var(--muted); font-size:.78rem; font-weight:700; cursor:pointer; border-bottom:2px solid transparent;}
+  .side-tabs button.active{color:var(--brand); border-bottom-color:var(--brand);}
+  .side-panel{flex:1; overflow-y:auto; padding:14px; display:none;}
+  .side-panel.active{display:block;}
+
+  .field{margin-bottom:10px;}
+  .field label{display:block; font-size:.78rem; font-weight:600; margin-bottom:4px; color:var(--muted);}
+  .field input, .field select{width:100%; padding:7px 8px; border-radius:7px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:.86rem;}
+  .field-row{display:flex; gap:8px;}
+  .field-row .field{flex:1;}
+  .checkbox-row{display:flex; align-items:center; gap:6px; font-size:.82rem; margin-bottom:10px;}
+
+  .empty-msg{color:var(--muted); font-size:.85rem; text-align:center; padding:30px 10px;}
+  .prop-title{font-weight:800; font-size:.95rem; margin-bottom:2px;}
+  .prop-sub{font-size:.75rem; color:var(--muted); margin-bottom:12px;}
+
+  .calc-box{margin-top:14px; border-radius:8px; padding:10px 12px; font-size:.8rem; border:1px solid var(--border); background:var(--bg);}
+  .calc-box.ok{background:var(--ok-bg); border-color:var(--ok);}
+  .calc-box.warn{background:var(--warn-bg); border-color:var(--warn);}
+  .calc-box.bad{background:var(--bad-bg); border-color:var(--bad);}
+  .calc-box.unknown{background:var(--unknown-bg); border-color:var(--unknown);}
+  .calc-row{display:flex; justify-content:space-between; padding:2px 0; border-bottom:1px dashed var(--border);}
+  .calc-row:last-child{border-bottom:none;}
+  .calc-row .k{color:var(--muted);}
+  .calc-row .v{font-weight:700;}
+
+  .summary-cards{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:12px;}
+  .scard{border:1px solid var(--border); border-radius:8px; padding:8px 10px; text-align:center;}
+  .scard .n{font-size:1.3rem; font-weight:800;}
+  .scard .l{font-size:.7rem; color:var(--muted);}
+
+  table.result-tbl{width:100%; border-collapse:collapse; font-size:.75rem;}
+  table.result-tbl th, table.result-tbl td{border:1px solid var(--border); padding:5px 6px; text-align:left;}
+  table.result-tbl th{background:var(--brand-light); font-size:.68rem;}
+  table.result-tbl tr{cursor:pointer;}
+  table.result-tbl tr:hover td{background:var(--brand-light);}
+  .status-dot{display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:4px;}
+  .status-dot.ok{background:var(--ok);} .status-dot.warn{background:var(--warn);} .status-dot.bad{background:var(--bad);} .status-dot.unknown{background:var(--unknown);}
+
+  .warn-box{background:var(--warn-bg); border:1px solid var(--warn); border-radius:8px; padding:8px 10px; font-size:.78rem; margin-bottom:10px;}
+
+  details.tbl-edit summary{cursor:pointer; font-weight:700; font-size:.82rem; margin-bottom:8px;}
+  .mini-tbl{width:100%; border-collapse:collapse; font-size:.72rem; margin-bottom:8px;}
+  .mini-tbl th,.mini-tbl td{border:1px solid var(--border); padding:3px; text-align:center;}
+  .mini-tbl input{width:48px; padding:2px; font-size:.7rem; border:1px solid var(--border); border-radius:4px; background:var(--card); color:var(--text); text-align:center;}
+  .note{font-size:.72rem; color:var(--muted); line-height:1.5; margin-top:6px;}
+  .pill{display:inline-block; font-size:.65rem; font-weight:700; padding:1px 6px; border-radius:20px; background:var(--brand-light); color:var(--brand-dark);}
+  hr.sep{border:none; border-top:1px solid var(--border); margin:14px 0;}
+
+  #popup-editor{
+    position:absolute; z-index:50; width:330px; max-height:min(72vh,560px); overflow-y:auto;
+    background:var(--card); border:1px solid var(--brand); border-radius:12px; box-shadow:0 10px 34px rgba(0,0,0,.28);
+    padding:14px; display:none;
+  }
+  #popup-editor.open{display:block;}
+  #popup-editor .popup-head{display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;}
+  #popup-editor .popup-close{background:transparent; border:none; color:var(--muted); font-size:1.1rem; cursor:pointer; line-height:1; padding:2px 6px;}
+  #popup-editor .popup-close:hover{color:var(--bad);}
+  #popup-editor .popup-arrow{position:absolute; width:14px; height:14px; background:var(--card); border-left:1px solid var(--brand); border-top:1px solid var(--brand); transform:rotate(45deg); top:-8px; left:24px;}
+  .catalog-box{background:var(--brand-light); border:1px solid var(--brand); border-radius:8px; padding:8px; margin-bottom:12px;}
+  .catalog-box label{display:block; font-size:.72rem; font-weight:700; color:var(--brand-dark); margin-bottom:4px;}
+  .catalog-box select{width:100%; padding:6px 7px; border-radius:6px; border:1px solid var(--brand); background:var(--card); color:var(--text); font-size:.82rem;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px;">
+      <div>
+        <h1>🧭 Sơ Đồ Cáp Điện Nhà Máy</h1>
+        <p>Vẽ sơ đồ đơn tuyến (nguồn → MBA → tủ điện → tải), app tự cộng dồn tải và kiểm tra tiết diện, sụt áp, ngắn mạch trên từng đoạn cáp.</p>
+      </div>
+      <a class="nav-link" href="tinh-toan-cap-dien.html">← Công cụ tính nhanh (không sơ đồ)</a>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="grp" id="add-node-grp"></div>
+    <div class="grp">
+      <button class="tbtn" id="btn-connect">🔗 Nối cáp</button>
+      <button class="tbtn danger" id="btn-delete">🗑 Xóa lựa chọn</button>
+    </div>
+    <div class="grp">
+      <button class="tbtn primary" id="btn-run">▶ Kiểm tra sơ đồ</button>
+    </div>
+    <div class="grp">
+      <button class="tbtn" id="btn-example">📄 Ví dụ mẫu (điện gió)</button>
+      <button class="tbtn" id="btn-export">⬇ Xuất JSON</button>
+      <button class="tbtn" id="btn-import">⬆ Nhập JSON</button>
+      <input type="file" id="file-import" accept="application/json" style="display:none">
+      <button class="tbtn danger" id="btn-clear">🧹 Xóa toàn bộ</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="canvas-wrap">
+      <svg id="canvas">
+        <g id="viewport">
+          <g id="edges-layer"></g>
+          <g id="nodes-layer"></g>
+        </g>
+      </svg>
+      <div class="hint-bar" id="hint-bar">Kéo thả để thêm phần tử từ thanh công cụ. Click 1 lần để chọn, click đúp để sửa thông số. Bấm "Nối cáp" rồi click 2 phần tử để nối chúng.</div>
+      <div class="zoom-ctrl">
+        <button id="zoom-in">+</button>
+        <button id="zoom-out">−</button>
+        <button id="zoom-reset" title="Đặt lại view">⤾</button>
+      </div>
+      <div id="popup-editor"><div class="popup-arrow"></div></div>
+    </div>
+
+    <div class="sidebar">
+      <div class="side-tabs">
+        <button class="active" data-tab="results">Kết quả</button>
+        <button data-tab="settings">Cài đặt</button>
+      </div>
+      <div class="side-panel active" id="panel-results">
+        <div class="empty-msg">Bấm "Kiểm tra sơ đồ" để xem kết quả.</div>
+      </div>
+      <div class="side-panel" id="panel-settings"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================= DATA / CONFIG =============================
+const NODE_TYPES = {
+  grid:  { label:'Lưới điện', icon:'⏚', signedRole:'none', powerField:false,
+           fields:[ {key:'U', label:'Điện áp danh định (kV)', type:'number', default:22},
+                    {key:'Isc', label:'Isc tại điểm đấu nối (kA)', type:'number', default:8} ] },
+  turbine:{ label:'Tuabin gió', icon:'🌀', signedRole:'inject', powerField:true, catalog:'turbine',
+           fields:[ {key:'P', label:'Công suất phát (kW)', type:'number', default:3000},
+                    {key:'cos', label:'cosφ', type:'number', default:0.95},
+                    {key:'Un', label:'Điện áp đầu cực (kV)', type:'number', default:0.69} ] },
+  gen:   { label:'Máy phát dự phòng', icon:'🔋', signedRole:'inject', powerField:true,
+           fields:[ {key:'P', label:'Công suất (kW)', type:'number', default:200},
+                    {key:'cos', label:'cosφ', type:'number', default:0.8},
+                    {key:'Isc', label:'Isc tại đầu cực (kA) — để trống nếu chưa rõ', type:'number', default:''} ] },
+  transformer:{ label:'Transformer / MBA', icon:'⚡', signedRole:'none', powerField:false, catalog:'transformer',
+           fields:[ {key:'Sn', label:'Công suất định mức (kVA)', type:'number', default:2000},
+                    {key:'U1', label:'Điện áp sơ cấp (kV)', type:'number', default:22},
+                    {key:'U2', label:'Điện áp thứ cấp (kV)', type:'number', default:0.4},
+                    {key:'Uz', label:'Điện áp ngắn mạch Uz (%)', type:'number', default:6},
+                    {key:'Isc', label:'Isc phía sau MBA (kA) — để trống nếu chưa rõ', type:'number', default:''} ] },
+  tba:   { label:'Trạm biến áp (TBA)', icon:'🏭', signedRole:'none', powerField:false,
+           fields:[ {key:'Isc', label:'Isc tại thanh cái (kA) — để trống nếu chưa rõ', type:'number', default:''} ] },
+  msb:   { label:'Tủ điện chính (MSB)', icon:'▤', signedRole:'none', powerField:false,
+           fields:[ {key:'Isc', label:'Isc tại thanh cái (kA) — để trống nếu chưa rõ', type:'number', default:''} ] },
+  db:    { label:'Tủ phân phối (DB/SDB)', icon:'▥', signedRole:'none', powerField:false,
+           fields:[ {key:'Isc', label:'Isc tại thanh cái (kA) — để trống nếu chưa rõ', type:'number', default:''} ] },
+  load:  { label:'Tải điện', icon:'🔌', signedRole:'consume', powerField:true,
+           fields:[ {key:'P', label:'Công suất tiêu thụ (kW)', type:'number', default:50},
+                    {key:'cos', label:'cosφ', type:'number', default:0.85} ] },
+};
+
+const VCLASS_DEFAULT_U = { LV:0.4, MV:22, HV:110 };
+const VCLASS_DEFAULT_X0 = { LV:0.08, MV:0.10, HV:0.13 };
+
+const AMPACITY_TABLES = {
+  LV: [ {s:1.5,i:19.5},{s:2.5,i:27},{s:4,i:36},{s:6,i:46},{s:10,i:63},{s:16,i:85},{s:25,i:110},{s:35,i:137},
+        {s:50,i:167},{s:70,i:213},{s:95,i:258},{s:120,i:299},{s:150,i:344},{s:185,i:392},{s:240,i:461},{s:300,i:530} ],
+  MV: [ {s:25,i:130},{s:35,i:155},{s:50,i:180},{s:70,i:220},{s:95,i:260},{s:120,i:295},{s:150,i:330},
+        {s:185,i:375},{s:240,i:430},{s:300,i:480},{s:400,i:540} ],
+  HV: [ {s:120,i:270},{s:150,i:305},{s:185,i:345},{s:240,i:400},{s:300,i:450},{s:400,i:520},{s:500,i:590},{s:630,i:660} ],
+};
+const TEMP_FACTOR = {25:1.06, 30:1.00, 35:0.94, 40:0.87, 45:0.79, 50:0.71};
+const GROUP_FACTOR = {1:1.00, 2:0.80, 3:0.70, 4:0.65, 6:0.57, 9:0.50};
+const AL_FACTOR = 0.78;
+
+// Thông số tham khảo — model/tiêu chuẩn phổ biến tại VN. Luôn đối chiếu datasheet nhà sản xuất/hợp đồng EPC trước khi dùng cho thiết kế chính thức.
+const CATALOGS = {
+  turbine: [
+    {name:'Vestas V150-4.2 MW (0.69kV)', P:4200, cos:0.95, Un:0.69},
+    {name:'Vestas V136-3.45 MW (0.69kV)', P:3450, cos:0.95, Un:0.69},
+    {name:'Vestas V126-3.45 MW (0.69kV)', P:3450, cos:0.95, Un:0.69},
+    {name:'GE 2.75-120 (0.69kV)', P:2750, cos:0.95, Un:0.69},
+    {name:'GE 2.5-127 (0.69kV)', P:2500, cos:0.95, Un:0.69},
+    {name:'Siemens Gamesa SG 3.4-132 (0.69kV)', P:3400, cos:0.95, Un:0.69},
+    {name:'Siemens Gamesa SG 4.5-145 (0.69kV)', P:4500, cos:0.95, Un:0.69},
+    {name:'Goldwind GW140/3000 (0.69kV)', P:3000, cos:0.95, Un:0.69},
+    {name:'Goldwind GW155/4500 (0.69kV)', P:4500, cos:0.95, Un:0.69},
+    {name:'Enercon E-138 EP3 (0.69kV)', P:4200, cos:0.95, Un:0.69},
+  ],
+  transformer: [
+    {name:'MBA phân phối 100kVA, 22/0.4kV (Uz 4%)', Sn:100, U1:22, U2:0.4, Uz:4},
+    {name:'MBA phân phối 250kVA, 22/0.4kV (Uz 4%)', Sn:250, U1:22, U2:0.4, Uz:4},
+    {name:'MBA phân phối 400kVA, 22/0.4kV (Uz 4%)', Sn:400, U1:22, U2:0.4, Uz:4},
+    {name:'MBA phân phối 630kVA, 22/0.4kV (Uz 4%)', Sn:630, U1:22, U2:0.4, Uz:4},
+    {name:'MBA phân phối 1000kVA, 22/0.4kV (Uz 5%)', Sn:1000, U1:22, U2:0.4, Uz:5},
+    {name:'MBA phân phối 1600kVA, 22/0.4kV (Uz 6%)', Sn:1600, U1:22, U2:0.4, Uz:6},
+    {name:'MBA tuabin gió 3150kVA, 0.69/22kV (Uz 6%)', Sn:3150, U1:0.69, U2:22, Uz:6},
+    {name:'MBA tuabin gió 4000kVA, 0.69/22kV (Uz 6%)', Sn:4000, U1:0.69, U2:22, Uz:6},
+    {name:'MBA tuabin gió 5000kVA, 0.69/35kV (Uz 6.25%)', Sn:5000, U1:0.69, U2:35, Uz:6.25},
+    {name:'MBA trung gian 6300kVA, 22/0.4kV (Uz 7.15%)', Sn:6300, U1:22, U2:0.4, Uz:7.15},
+    {name:'MBA lực 16000kVA, 110/22kV (Uz 10%)', Sn:16000, U1:110, U2:22, Uz:10},
+    {name:'MBA lực 25000kVA, 110/22kV (Uz 10.5%)', Sn:25000, U1:110, U2:22, Uz:10.5},
+    {name:'MBA lực 40000kVA, 110/22kV (Uz 10.5%)', Sn:40000, U1:110, U2:22, Uz:10.5},
+    {name:'MBA lực 63000kVA, 110/22kV (Uz 10.5%)', Sn:63000, U1:110, U2:22, Uz:10.5},
+  ],
+};
+function cableCatalogFor(voltageClass){
+  const table = AMPACITY_TABLES[voltageClass] || AMPACITY_TABLES.LV;
+  const brand = voltageClass==='LV' ? 'Cadivi CVV/CV (Cu/PVC)' : voltageClass==='MV' ? 'Cadivi CXV (Cu/XLPE)' : 'Cáp ngầm Cu/XLPE cao thế';
+  return table.map(r=>({
+    name:`${brand} ${r.s}mm² — Icp ${r.i}A`, S:r.s,
+    material:'Cu', insulation: voltageClass==='LV' ? 'PVC' : 'XLPE'
+  }));
+}
+const K_FACTORS = {'Cu-PVC':115, 'Cu-XLPE':143, 'Al-PVC':76, 'Al-XLPE':94};
+
+// ============================= STATE =============================
+let diagram = { nodes: [], edges: [] };
+let uid = 1;
+function nextId(){ return 'n'+(uid++); }
+
+let selected = null; // {kind:'node'|'edge', id}
+let connectMode = false;
+let connectPending = null;
+let view = { x:80, y:60, s:1 };
+let dragging = null; // {id, startWorld, startMouse} for node drag
+let panning = null;
+let wasDragged = false;
+
+const svg = document.getElementById('canvas');
+const viewport = document.getElementById('viewport');
+const nodesLayer = document.getElementById('nodes-layer');
+const edgesLayer = document.getElementById('edges-layer');
+
+// ============================= PERSISTENCE =============================
+const STORAGE_KEY = 'cap-dien-sodo-v1';
+function saveLocal(){ try{ localStorage.setItem(STORAGE_KEY, JSON.stringify({diagram, ampacity: AMPACITY_TABLES})); }catch(e){} }
+function recomputeUid(){
+  const maxId = arr => arr.reduce((m,x)=> Math.max(m, parseInt((x.id||'n0').slice(1))||0), 0);
+  uid = 1 + Math.max(maxId(diagram.nodes), maxId(diagram.edges));
+}
+function loadLocal(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return false;
+    const data = JSON.parse(raw);
+    if(data.diagram){ diagram = data.diagram; }
+    if(data.ampacity){ Object.keys(data.ampacity).forEach(k=>{ if(AMPACITY_TABLES[k]) AMPACITY_TABLES[k]=data.ampacity[k]; }); }
+    recomputeUid();
+    return true;
+  }catch(e){ return false; }
+}
+
+// ============================= DEMO DIAGRAM =============================
+function loadExample(){
+  diagram = { nodes: [], edges: [] };
+  uid = 1;
+  const grid = addNode('grid', 900, 60, 'Lưới 110kV');
+  const hvtx = addNode('transformer', 900, 180, 'MBA cao thế 110/22kV');
+  hvtx.props = {Sn:63000,U1:110,U2:22,Uz:10.5,Isc:15};
+  const tba = addNode('tba', 900, 300, 'TBA tổng');
+  tba.props = {Isc:12};
+
+  const t1 = addNode('turbine', 500, 460, 'Tuabin 01');
+  const tx1 = addNode('transformer', 500, 580, 'Transformer T01');
+  tx1.props = {Sn:3500,U1:0.69,U2:22,Uz:6,Isc:''};
+
+  const t2 = addNode('turbine', 1300, 460, 'Tuabin 02');
+  const tx2 = addNode('transformer', 1300, 580, 'Transformer T02');
+  tx2.props = {Sn:3500,U1:0.69,U2:22,Uz:6,Isc:''};
+
+  const msb = addNode('msb', 900, 460, 'MSB nhà điều hành');
+  msb.props = {Isc:10};
+  const gen = addNode('gen', 700, 580, 'Máy phát DP');
+  const db1 = addNode('db', 1050, 580, 'DB chiếu sáng/ổ cắm');
+  const load1 = addNode('load', 1050, 700, 'Tải sinh hoạt');
+  const load2 = addNode('load', 900, 700, 'Tải điều hòa/bơm');
+
+  addEdge(grid.id, hvtx.id, {voltageClass:'HV', U:110, length:50, S:240, material:'Cu', parallel:1, phase:3, insulation:'XLPE'});
+  addEdge(hvtx.id, tba.id, {voltageClass:'MV', U:22, length:30, S:120, material:'Cu', parallel:1, phase:3, insulation:'XLPE'});
+  addEdge(tba.id, tx1.id, {voltageClass:'MV', U:22, length:600, S:95, material:'Cu', parallel:1, phase:3, insulation:'XLPE'});
+  addEdge(tx1.id, t1.id, {voltageClass:'LV', U:0.69, length:40, S:185, material:'Cu', parallel:2, phase:3, insulation:'XLPE'});
+  addEdge(tba.id, tx2.id, {voltageClass:'MV', U:22, length:900, S:95, material:'Cu', parallel:1, phase:3, insulation:'XLPE'});
+  addEdge(tx2.id, t2.id, {voltageClass:'LV', U:0.69, length:40, S:185, material:'Cu', parallel:2, phase:3, insulation:'XLPE'});
+  addEdge(tba.id, msb.id, {voltageClass:'MV', U:22, length:200, S:70, material:'Cu', parallel:1, phase:3, insulation:'XLPE'});
+  addEdge(msb.id, gen.id, {voltageClass:'LV', U:0.4, length:20, S:50, material:'Cu', parallel:1, phase:3, insulation:'PVC', isOpen:true});
+  addEdge(msb.id, db1.id, {voltageClass:'LV', U:0.4, length:60, S:16, material:'Cu', parallel:1, phase:3, insulation:'PVC'});
+  addEdge(db1.id, load1.id, {voltageClass:'LV', U:0.4, length:25, S:4, material:'Cu', parallel:1, phase:1, insulation:'PVC'});
+  addEdge(msb.id, load2.id, {voltageClass:'LV', U:0.4, length:35, S:10, material:'Cu', parallel:1, phase:3, insulation:'PVC'});
+
+  saveLocal(); fitView(); render();
+}
+
+// ============================= NODE / EDGE HELPERS =============================
+function addNode(type, x, y, name){
+  const t = NODE_TYPES[type];
+  const props = {};
+  t.fields.forEach(f=> props[f.key]=f.default);
+  const n = { id:nextId(), type, x, y, name: name || t.label, props };
+  diagram.nodes.push(n);
+  return n;
+}
+function addEdge(from, to, props){
+  const base = { length:50, S:16, material:'Cu', parallel:1, voltageClass:'LV', U:0.4, phase:3,
+                 insulation:'PVC', cosOverride:'', temp:30, group:1, vdropLimit:5, faultTime:0.5, k:115 };
+  const merged = Object.assign(base, props||{});
+  merged.k = K_FACTORS[merged.material+'-'+merged.insulation] || merged.k;
+  const e = { id:nextId(), from, to, isOpen: !!merged.isOpen, props: merged, calc:null };
+  delete e.props.isOpen;
+  diagram.edges.push(e);
+  return e;
+}
+function nodeById(id){ return diagram.nodes.find(n=>n.id===id); }
+function edgeById(id){ return diagram.edges.find(e=>e.id===id); }
+function edgesOf(nodeId){ return diagram.edges.filter(e=>e.from===nodeId || e.to===nodeId); }
+
+function deleteNode(id){
+  diagram.edges = diagram.edges.filter(e=> e.from!==id && e.to!==id);
+  diagram.nodes = diagram.nodes.filter(n=> n.id!==id);
+}
+function deleteEdge(id){ diagram.edges = diagram.edges.filter(e=>e.id!==id); }
+
+// ============================= TOOLBAR: ADD NODE BUTTONS =============================
+const addGrp = document.getElementById('add-node-grp');
+Object.keys(NODE_TYPES).forEach((type, idx)=>{
+  const t = NODE_TYPES[type];
+  const btn = document.createElement('button');
+  btn.className='tbtn';
+  btn.innerHTML = `${t.icon} ${t.label}`;
+  btn.addEventListener('click', ()=>{
+    const count = diagram.nodes.length;
+    const x = 120 + (count%6)*180;
+    const y = 100 + Math.floor(count/6)*150;
+    const n = addNode(type, x, y);
+    selectItem('node', n.id);
+    saveLocal(); render();
+  });
+  addGrp.appendChild(btn);
+});
+
+// ============================= VIEW / PAN / ZOOM =============================
+function applyViewTransform(){
+  viewport.setAttribute('transform', `translate(${view.x},${view.y}) scale(${view.s})`);
+  updatePopupPosition();
+}
+function screenToLocal(evt){
+  const rect = svg.getBoundingClientRect();
+  return { x: evt.clientX-rect.left, y: evt.clientY-rect.top };
+}
+function resizeSvg(){
+  const rect = svg.parentElement.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
+}
+window.addEventListener('resize', resizeSvg);
+
+function fitView(){
+  const rect = svg.parentElement.getBoundingClientRect();
+  const w = rect.width||800, h = rect.height||600;
+  if(diagram.nodes.length===0){ view={x:w/2,y:h/2,s:1}; applyViewTransform(); return; }
+  const xs = diagram.nodes.map(n=>n.x), ys = diagram.nodes.map(n=>n.y);
+  const minX=Math.min(...xs)-NODE_W/2-20, maxX=Math.max(...xs)+NODE_W/2+20;
+  const minY=Math.min(...ys)-NODE_H/2-20, maxY=Math.max(...ys)+NODE_H/2+20;
+  const contentW = Math.max(1,maxX-minX), contentH = Math.max(1,maxY-minY);
+  const s = Math.max(0.15, Math.min(2.5, Math.min(w/contentW, h/contentH)));
+  view.s = s;
+  view.x = (w - contentW*s)/2 - minX*s;
+  view.y = (h - contentH*s)/2 - minY*s;
+  applyViewTransform();
+}
+
+svg.addEventListener('wheel', e=>{
+  e.preventDefault();
+  const p = screenToLocal(e);
+  const factor = e.deltaY < 0 ? 1.1 : 0.9;
+  const s2 = Math.min(2.5, Math.max(0.3, view.s*factor));
+  const wx = (p.x - view.x)/view.s, wy=(p.y - view.y)/view.s;
+  view.x = p.x - wx*s2; view.y = p.y - wy*s2; view.s = s2;
+  applyViewTransform();
+}, {passive:false});
+
+document.getElementById('zoom-in').onclick = ()=>{ view.s=Math.min(2.5,view.s*1.2); applyViewTransform(); };
+document.getElementById('zoom-out').onclick = ()=>{ view.s=Math.max(0.3,view.s*0.8); applyViewTransform(); };
+document.getElementById('zoom-reset').onclick = fitView;
+
+// ============================= MOUSE INTERACTION =============================
+svg.addEventListener('mousedown', e=>{
+  const target = e.target.closest('[data-node]') || e.target.closest('[data-edge]');
+  if(!target){
+    if(connectMode) return;
+    panning = { startMouse: screenToLocal(e), startView: {...view}, moved:false };
+    svg.classList.add('panning');
+    return;
+  }
+});
+svg.addEventListener('mousemove', e=>{
+  if(panning){
+    const p = screenToLocal(e);
+    if(Math.abs(p.x-panning.startMouse.x)>2 || Math.abs(p.y-panning.startMouse.y)>2) panning.moved = true;
+    view.x = panning.startView.x + (p.x - panning.startMouse.x);
+    view.y = panning.startView.y + (p.y - panning.startMouse.y);
+    applyViewTransform();
+    return;
+  }
+  if(dragging){
+    const p = screenToLocal(e);
+    const dxWorld = (p.x - dragging.startMouse.x)/view.s;
+    const dyWorld = (p.y - dragging.startMouse.y)/view.s;
+    const n = nodeById(dragging.id);
+    n.x = dragging.startNode.x + dxWorld;
+    n.y = dragging.startNode.y + dyWorld;
+    dragging.moved = true;
+    renderEdges(); renderNodePosition(n); updatePopupPosition();
+  }
+});
+window.addEventListener('mouseup', ()=>{
+  if(panning){ const clicked = !panning.moved; panning=null; svg.classList.remove('panning'); if(clicked && !connectMode) clearSelection(); }
+  if(dragging){ wasDragged = !!dragging.moved; dragging=null; saveLocal(); }
+});
+
+document.addEventListener('keydown', e=>{
+  const tag = document.activeElement.tagName;
+  if(tag==='INPUT' || tag==='SELECT' || tag==='TEXTAREA') return;
+  if((e.key==='Delete' || e.key==='Backspace') && selected){ deleteSelected(); }
+  if(e.key==='Escape'){ clearSelection(); }
+});
+
+// ============================= SELECTION =============================
+function selectItem(kind, id){
+  selected = {kind, id};
+  render();
+  renderPopup();
+}
+function highlightItem(kind, id){
+  selected = {kind, id};
+  closePopup();
+  render();
+}
+function clearSelection(){ selected=null; closePopup(); render(); }
+function deleteSelected(){
+  if(!selected) return;
+  if(selected.kind==='node') deleteNode(selected.id); else deleteEdge(selected.id);
+  selected=null; saveLocal(); closePopup(); render();
+}
+document.getElementById('btn-delete').onclick = deleteSelected;
+
+document.getElementById('btn-connect').onclick = (e)=>{
+  connectMode = !connectMode;
+  connectPending = null;
+  e.target.classList.toggle('active', connectMode);
+  svg.classList.toggle('connecting', connectMode);
+  document.getElementById('hint-bar').textContent = connectMode
+    ? 'Chế độ nối cáp: click phần tử thứ nhất (viền cam) rồi click phần tử thứ hai để tạo đoạn cáp. Bấm "Nối cáp" lần nữa để thoát.'
+    : 'Kéo thả để thêm phần tử từ thanh công cụ. Click 1 lần để chọn, click đúp để sửa thông số. Bấm "Nối cáp" rồi click 2 phần tử để nối chúng.';
+};
+
+// ============================= RENDER: NODES =============================
+const NODE_W=150, NODE_H=64;
+
+function render(){
+  renderNodes();
+  renderEdges();
+}
+
+function renderNodes(){
+  nodesLayer.innerHTML='';
+  diagram.nodes.forEach(n=>{
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('data-node', n.id);
+    g.setAttribute('transform', `translate(${n.x - NODE_W/2},${n.y - NODE_H/2})`);
+    g.style.cursor='pointer';
+    const isSel = selected && selected.kind==='node' && selected.id===n.id;
+    const isPending = connectMode && connectPending===n.id;
+    const strokeColor = isPending ? 'var(--warn)' : (isSel?'var(--brand)':'var(--border)');
+    const strokeWidth = isPending ? 3 : (isSel?2.5:1.3);
+    const dash = isPending ? 'stroke-dasharray="7,5"' : '';
+    const t = NODE_TYPES[n.type];
+    g.innerHTML = `
+      <rect width="${NODE_W}" height="${NODE_H}" rx="10" fill="var(--card)" stroke="${strokeColor}" stroke-width="${strokeWidth}" ${dash}></rect>
+      <rect width="${NODE_W}" height="6" rx="3" fill="${isSel?'var(--brand)':'var(--muted)'}" opacity="0.55"></rect>
+      <text x="10" y="26" font-size="18">${t.icon}</text>
+      <text x="34" y="24" font-size="12" font-weight="700" fill="var(--text)">${escapeXml(truncate(n.name,15))}</text>
+      <text x="34" y="40" font-size="10" fill="var(--muted)">${escapeXml(t.label)}</text>
+      <text x="10" y="56" font-size="10" fill="var(--muted)">${escapeXml(propsSummary(n))}</text>
+    `;
+    g.addEventListener('mousedown', evt=>{
+      evt.stopPropagation();
+      if(connectMode){
+        handleConnectClick(n.id);
+        return;
+      }
+      dragging = { id:n.id, startMouse:screenToLocal(evt), startNode:{x:n.x,y:n.y} };
+    });
+    g.addEventListener('click', evt=>{
+      evt.stopPropagation();
+      if(connectMode) return;
+      if(wasDragged){ wasDragged=false; return; }
+      highlightItem('node', n.id);
+    });
+    g.addEventListener('dblclick', evt=>{
+      evt.stopPropagation();
+      if(connectMode) return;
+      selectItem('node', n.id);
+    });
+    nodesLayer.appendChild(g);
+  });
+}
+function renderNodePosition(n){
+  const g = nodesLayer.querySelector(`[data-node="${n.id}"]`);
+  if(g) g.setAttribute('transform', `translate(${n.x-NODE_W/2},${n.y-NODE_H/2})`);
+}
+function propsSummary(n){
+  const t = NODE_TYPES[n.type];
+  if(t.powerField) return `${n.props.P||0} kW, cosφ ${n.props.cos||''}`;
+  if(n.type==='transformer') return `${n.props.Sn||0} kVA, ${n.props.U1}/${n.props.U2} kV`;
+  if(n.props.Isc) return `Isc ${n.props.Isc} kA`;
+  return '';
+}
+function truncate(s,n){ return (s||'').length>n ? s.slice(0,n-1)+'…' : (s||''); }
+function escapeXml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function showToast(msg, type){
+  let t = document.getElementById('app-toast');
+  if(!t){
+    t = document.createElement('div');
+    t.id='app-toast';
+    t.style.cssText='position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:9999; padding:10px 18px; border-radius:8px; font-size:.82rem; font-weight:600; box-shadow:0 4px 14px rgba(0,0,0,.25); max-width:80%; text-align:center;';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  const isErr = type==='error';
+  t.style.background = isErr ? 'var(--bad-bg)' : 'var(--brand-light)';
+  t.style.color = isErr ? 'var(--bad)' : 'var(--brand-dark)';
+  t.style.border = '1px solid ' + (isErr ? 'var(--bad)' : 'var(--brand)');
+  t.style.opacity='1'; t.style.transition='none';
+  clearTimeout(t._hideTimer);
+  t._hideTimer = setTimeout(()=>{ t.style.transition='opacity .4s'; t.style.opacity='0'; }, 3200);
+}
+
+function showConfirm(msg, onYes){
+  const overlay = document.createElement('div');
+  overlay.style.cssText='position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:9998; display:flex; align-items:center; justify-content:center;';
+  const box = document.createElement('div');
+  box.style.cssText='background:var(--card); color:var(--text); border-radius:10px; padding:20px; max-width:360px; box-shadow:0 8px 30px rgba(0,0,0,.3);';
+  box.innerHTML = `<div style="font-size:.86rem; margin-bottom:16px;">${escapeXml(msg)}</div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button id="cf-no" class="tbtn">Hủy</button>
+      <button id="cf-yes" class="tbtn primary">Đồng ý</button>
+    </div>`;
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', e=>{ if(e.target===overlay) overlay.remove(); });
+  box.querySelector('#cf-no').onclick = ()=> overlay.remove();
+  box.querySelector('#cf-yes').onclick = ()=> { overlay.remove(); onYes(); };
+}
+
+function handleConnectClick(nodeId){
+  if(!connectPending){ connectPending = nodeId; render(); return; }
+  if(connectPending===nodeId){ connectPending=null; render(); return; }
+  const e = addEdge(connectPending, nodeId, {});
+  connectPending = null;
+  selectItem('edge', e.id);
+  saveLocal();
+}
+
+// ============================= RENDER: EDGES =============================
+function rectEdgePoint(cx,cy,tx,ty){
+  const dx=tx-cx, dy=ty-cy;
+  if(dx===0 && dy===0) return {x:cx,y:cy};
+  const halfW=NODE_W/2, halfH=NODE_H/2;
+  const sx = dx!==0 ? halfW/Math.abs(dx) : Infinity;
+  const sy = dy!==0 ? halfH/Math.abs(dy) : Infinity;
+  const s = Math.min(sx,sy);
+  return {x:cx+dx*s, y:cy+dy*s};
+}
+function statusColor(status){
+  return status==='ok' ? 'var(--ok)' : status==='warn' ? 'var(--warn)' : status==='bad' ? 'var(--bad)' : status==='unknown' ? 'var(--unknown)' : 'var(--muted)';
+}
+function renderEdges(){
+  edgesLayer.innerHTML='';
+  diagram.edges.forEach(e=>{
+    const a = nodeById(e.from), b = nodeById(e.to);
+    if(!a || !b) return;
+    const p1 = rectEdgePoint(a.x,a.y,b.x,b.y);
+    const p2 = rectEdgePoint(b.x,b.y,a.x,a.y);
+    const mx = (p1.x+p2.x)/2, my=(p1.y+p2.y)/2;
+    const isSel = selected && selected.kind==='edge' && selected.id===e.id;
+    const status = e.isOpen ? 'open' : (e.calc ? overallStatus(e.calc) : 'none');
+    const color = e.isOpen ? 'var(--muted)' : statusColor(status);
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('data-edge', e.id);
+    g.style.cursor='pointer';
+    const dash = e.isOpen ? 'stroke-dasharray="6,5"' : '';
+    g.innerHTML = `
+      <line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="${color}" stroke-width="${isSel?4:2.5}" ${dash}></line>
+      <rect x="${mx-46}" y="${my-11}" width="92" height="22" rx="6" fill="var(--card)" stroke="${isSel?'var(--brand)':'var(--border)'}"></rect>
+      <text x="${mx}" y="${my+4}" font-size="10" text-anchor="middle" fill="var(--text)">${escapeXml(edgeLabel(e))}</text>
+    `;
+    g.addEventListener('mousedown', evt=>{ evt.stopPropagation(); });
+    g.addEventListener('click', evt=>{
+      evt.stopPropagation();
+      if(connectMode) return;
+      highlightItem('edge', e.id);
+    });
+    g.addEventListener('dblclick', evt=>{
+      evt.stopPropagation();
+      if(connectMode) return;
+      selectItem('edge', e.id);
+    });
+    edgesLayer.appendChild(g);
+  });
+}
+function edgeLabel(e){
+  const p = e.props;
+  const par = p.parallel>1 ? p.parallel+'x' : '';
+  return `${par}${p.S}mm² ${p.length}m`;
+}
+
+// ============================= SIDE TABS =============================
+document.querySelectorAll('.side-tabs button').forEach(btn=>{
+  btn.addEventListener('click', ()=> switchSideTab(btn.dataset.tab));
+});
+function switchSideTab(tab){
+  document.querySelectorAll('.side-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab));
+  document.querySelectorAll('.side-panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+tab).classList.add('active');
+}
+
+// ============================= POPUP EDITOR (click-to-edit in place) =============================
+const popupEl = document.getElementById('popup-editor');
+
+function closePopup(){ popupEl.classList.remove('open'); popupEl.innerHTML = '<div class="popup-arrow"></div>'; }
+
+function renderPopup(){
+  if(!selected){ closePopup(); return; }
+  popupEl.classList.add('open');
+  if(selected.kind==='node') renderNodePopup(nodeById(selected.id));
+  else renderEdgePopup(edgeById(selected.id));
+  updatePopupPosition();
+}
+
+function updatePopupPosition(){
+  if(!popupEl.classList.contains('open')) return;
+  if(!selected) return;
+  const wrapRect = svg.parentElement.getBoundingClientRect();
+  let wx, wy;
+  if(selected.kind==='node'){
+    const n = nodeById(selected.id);
+    if(!n){ closePopup(); return; }
+    wx = n.x; wy = n.y + NODE_H/2 + 14;
+  } else {
+    const e = edgeById(selected.id);
+    if(!e){ closePopup(); return; }
+    const a = nodeById(e.from), b = nodeById(e.to);
+    if(!a||!b){ closePopup(); return; }
+    wx = (a.x+b.x)/2; wy = (a.y+b.y)/2 + 14;
+  }
+  let sx = wx*view.s + view.x;
+  let sy = wy*view.s + view.y;
+  const popW = popupEl.offsetWidth || 330;
+  let left = sx - popW/2;
+  left = Math.max(8, Math.min(left, wrapRect.width - popW - 8));
+  const top = Math.max(8, Math.min(sy, wrapRect.height - (popupEl.offsetHeight||200) - 8));
+  const arrow = popupEl.querySelector('.popup-arrow');
+  if(arrow) arrow.style.left = Math.max(10, Math.min(popW-24, sx-left-7))+'px';
+  popupEl.style.left = left+'px';
+  popupEl.style.top = top+'px';
+}
+
+function catalogSelectHtml(catalogKey, explicitList){
+  const list = explicitList || CATALOGS[catalogKey];
+  if(!list) return '';
+  const label = catalogKey==='turbine' ? 'Chọn model tuabin (catalog tham khảo)'
+    : catalogKey==='transformer' ? 'Chọn công suất MBA chuẩn (catalog tham khảo)'
+    : 'Chọn tiết diện/loại cáp theo catalog';
+  let opts = `<option value="">— Nhập tay / tùy chỉnh —</option>`;
+  list.forEach((item,i)=> opts += `<option value="${i}">${escapeXml(item.name)}</option>`);
+  return `<div class="catalog-box"><label>📋 ${label}</label><select id="popup-catalog">${opts}</select></div>`;
+}
+
+function renderNodePopup(n){
+  if(!n){ closePopup(); return; }
+  const t = NODE_TYPES[n.type];
+  let html = `<div class="popup-arrow"></div>
+    <div class="popup-head"><div><div class="prop-title">${t.icon} ${t.label}</div><div class="prop-sub">ID: ${n.id}</div></div>
+    <button class="popup-close" id="popup-close-btn">✕</button></div>`;
+  if(t.catalog) html += catalogSelectHtml(t.catalog);
+  html += `<div class="field"><label>Tên hiển thị</label><input data-field="name" value="${escapeXml(n.name)}"></div>`;
+  t.fields.forEach(f=>{
+    html += `<div class="field"><label>${f.label}</label><input data-field="prop:${f.key}" type="${f.type}" step="any" value="${n.props[f.key]===undefined?'':n.props[f.key]}"></div>`;
+  });
+  html += `<hr class="sep"><button class="tbtn danger" id="node-delete-btn">🗑 Xóa phần tử này</button>`;
+  popupEl.innerHTML = html;
+  popupEl.querySelectorAll('input').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const f = inp.dataset.field;
+      if(f==='name') n.name = inp.value;
+      else n.props[f.split(':')[1]] = inp.value;
+      renderNodes(); renderEdges(); saveLocal();
+    });
+  });
+  const catSel = document.getElementById('popup-catalog');
+  if(catSel) catSel.addEventListener('change', ()=>{
+    if(catSel.value===''){ return; }
+    const item = CATALOGS[t.catalog][parseInt(catSel.value)];
+    Object.keys(item).forEach(k=>{ if(k!=='name') n.props[k] = item[k]; });
+    saveLocal(); renderNodes(); renderEdges(); renderPopup();
+  });
+  document.getElementById('popup-close-btn').onclick = clearSelection;
+  document.getElementById('node-delete-btn').onclick = deleteSelected;
+}
+
+function renderEdgePopup(e){
+  if(!e){ closePopup(); return; }
+  const a = nodeById(e.from), b = nodeById(e.to);
+  let html = `<div class="popup-arrow"></div>
+    <div class="popup-head"><div><div class="prop-title">🔌 Đoạn cáp</div><div class="prop-sub">${escapeXml(a?a.name:'?')} → ${escapeXml(b?b.name:'?')}</div></div>
+    <button class="popup-close" id="popup-close-btn">✕</button></div>`;
+  html += catalogSelectHtml('cable', cableCatalogFor(e.props.voltageClass));
+  html += `<div class="checkbox-row"><input type="checkbox" id="e-open" ${e.isOpen?'checked':''}> <label for="e-open" style="margin:0;">Điểm mở (tie switch, không tải khi vận hành bình thường)</label></div>`;
+  html += `<div class="field-row"><div class="field"><label>Chiều dài (m)</label><input data-f="length" type="number" value="${e.props.length}"></div>
+    <div class="field"><label>Số lộ song song</label><input data-f="parallel" type="number" value="${e.props.parallel}"></div></div>`;
+  html += `<div class="field-row"><div class="field"><label>Tiết diện (mm²)</label><input data-f="S" type="number" value="${e.props.S}"></div>
+    <div class="field"><label>Vật liệu</label><select data-f="material"><option value="Cu" ${e.props.material==='Cu'?'selected':''}>Đồng (Cu)</option><option value="Al" ${e.props.material==='Al'?'selected':''}>Nhôm (Al)</option></select></div></div>`;
+  html += `<div class="field-row"><div class="field"><label>Cách điện</label><select data-f="insulation"><option value="PVC" ${e.props.insulation==='PVC'?'selected':''}>PVC</option><option value="XLPE" ${e.props.insulation==='XLPE'?'selected':''}>XLPE</option></select></div>
+    <div class="field"><label>Cấp điện áp (bảng tra)</label><select data-f="voltageClass">
+      <option value="LV" ${e.props.voltageClass==='LV'?'selected':''}>Hạ thế (LV)</option>
+      <option value="MV" ${e.props.voltageClass==='MV'?'selected':''}>Trung thế (MV)</option>
+      <option value="HV" ${e.props.voltageClass==='HV'?'selected':''}>Cao thế (HV)</option></select></div></div>`;
+  html += `<div class="field-row"><div class="field"><label>Điện áp vận hành (kV)</label><input data-f="U" type="number" step="any" value="${e.props.U}"></div>
+    <div class="field"><label>Số pha</label><select data-f="phase"><option value="3" ${e.props.phase==3?'selected':''}>3 pha</option><option value="1" ${e.props.phase==1?'selected':''}>1 pha</option></select></div></div>`;
+  html += `<div class="field-row"><div class="field"><label>cosφ ghi đè (để trống = tự tính)</label><input data-f="cosOverride" type="number" step="0.01" value="${e.props.cosOverride}"></div>
+    <div class="field"><label>Ngưỡng sụt áp cho phép (%)</label><input data-f="vdropLimit" type="number" step="0.5" value="${e.props.vdropLimit}"></div></div>`;
+  html += `<div class="field-row"><div class="field"><label>Nhiệt độ môi trường (°C)</label><select data-f="temp">${[25,30,35,40,45,50].map(v=>`<option value="${v}" ${e.props.temp==v?'selected':''}>${v}°C</option>`).join('')}</select></div>
+    <div class="field"><label>Số mạch đi chung</label><select data-f="group">${[1,2,3,4,6,9].map(v=>`<option value="${v}" ${e.props.group==v?'selected':''}>${v}</option>`).join('')}</select></div></div>`;
+  html += `<div class="field-row"><div class="field"><label>Thời gian cắt bảo vệ t (s)</label><input data-f="faultTime" type="number" step="0.05" value="${e.props.faultTime}"></div>
+    <div class="field"><label>Hệ số k (ngắn mạch)</label><input data-f="k" type="number" value="${e.props.k}"></div></div>`;
+
+  if(e.calc){
+    html += renderCalcBox(e.calc);
+  } else {
+    html += `<div class="note">Chưa có kết quả — bấm "Kiểm tra sơ đồ" ở thanh công cụ.</div>`;
+  }
+  html += `<hr class="sep"><div class="field-row"><button class="tbtn" id="e-suggest">💡 Gợi ý tiết diện</button><button class="tbtn danger" id="e-delete">🗑 Xóa cáp</button></div>`;
+
+  popupEl.innerHTML = html;
+  popupEl.querySelectorAll('[data-f]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const f = inp.dataset.f;
+      e.props[f] = inp.value;
+      if(f==='voltageClass'){ e.props.U = VCLASS_DEFAULT_U[inp.value]; }
+      if(f==='material' || f==='insulation'){ e.props.k = K_FACTORS[e.props.material+'-'+e.props.insulation] || e.props.k; }
+      saveLocal(); renderEdges(); renderPopup();
+    });
+  });
+  const catSel = document.getElementById('popup-catalog');
+  if(catSel) catSel.addEventListener('change', ()=>{
+    if(catSel.value==='') return;
+    const item = cableCatalogFor(e.props.voltageClass)[parseInt(catSel.value)];
+    e.props.S = item.S; e.props.material = item.material; e.props.insulation = item.insulation;
+    e.props.k = K_FACTORS[item.material+'-'+item.insulation] || e.props.k;
+    saveLocal(); renderEdges(); renderPopup();
+  });
+  document.getElementById('e-open').addEventListener('change', ev=>{ e.isOpen=ev.target.checked; saveLocal(); render(); });
+  document.getElementById('e-delete').onclick = deleteSelected;
+  document.getElementById('e-suggest').onclick = ()=>{
+    if(!e.calc || e.calc.error){ showToast('Chạy "Kiểm tra sơ đồ" trước để có dữ liệu dòng điện cho đoạn cáp này.', 'error'); return; }
+    if(e.calc.suggestedS){ e.props.S = e.calc.suggestedS; saveLocal(); render(); renderPopup(); showToast('Đã cập nhật tiết diện gợi ý: '+e.calc.suggestedS+' mm².'); }
+    else showToast('Không tìm được tiết diện phù hợp trong bảng tra hiện tại — cần tăng số lộ song song hoặc dùng bảng tra khác.', 'error');
+  };
+}
+
+function renderCalcBox(calc){
+  if(calc.error) return `<div class="calc-box unknown">⚠️ ${escapeXml(calc.error)}</div>`;
+  const status = overallStatus(calc);
+  let html = `<div class="calc-box ${status}">`;
+  html += `<div class="calc-row"><span class="k">Dòng điện tổng (I)</span><span class="v">${calc.Itotal.toFixed(2)} A</span></div>`;
+  html += `<div class="calc-row"><span class="k">Dòng điện / lộ cáp</span><span class="v">${calc.Iper.toFixed(2)} A</span></div>`;
+  html += `<div class="calc-row"><span class="k">cosφ hiệu dụng</span><span class="v">${calc.cosEff.toFixed(2)}</span></div>`;
+  html += `<div class="calc-row"><span class="k">Ampacity (tiết diện)</span><span class="v">${calc.ampacityPass===null?'—':(calc.ampacityPass?'Đạt ✅':'Không đạt ❌')}</span></div>`;
+  if(calc.ratedCurrent!=null) html += `<div class="calc-row"><span class="k">Dòng cho phép sau hiệu chỉnh</span><span class="v">${calc.ratedCurrent.toFixed(1)} A</span></div>`;
+  if(calc.suggestedS!=null) html += `<div class="calc-row"><span class="k">Tiết diện gợi ý</span><span class="v">${calc.suggestedS} mm²</span></div>`;
+  html += `<div class="calc-row"><span class="k">Sụt áp %ΔU</span><span class="v">${calc.vdropPct.toFixed(2)}% (${calc.vdropPass?'Đạt ✅':'Vượt ❌'})</span></div>`;
+  html += `<div class="calc-row"><span class="k">Ngắn mạch (S_min)</span><span class="v">${calc.sccMinS!=null ? calc.sccMinS.toFixed(1)+' mm² ('+(calc.sccPass?'Đạt ✅':'Không đạt ❌')+')' : 'Chưa có dữ liệu Isc'}</span></div>`;
+  html += `</div>`;
+  return html;
+}
+
+// ============================= CALCULATION ENGINE =============================
+function buildAdjacency(){
+  const adj = {};
+  diagram.nodes.forEach(n=> adj[n.id]=[]);
+  diagram.edges.forEach(e=>{
+    if(e.isOpen) return;
+    if(!adj[e.from] || !adj[e.to]) return;
+    adj[e.from].push({edge:e, other:e.to});
+    adj[e.to].push({edge:e, other:e.from});
+  });
+  return adj;
+}
+
+function detectCycles(adj){
+  const visited = new Set();
+  const problems = [];
+  Object.keys(adj).forEach(start=>{
+    if(visited.has(start)) return;
+    const compNodes=[]; const queue=[start]; visited.add(start);
+    const edgeIds = new Set();
+    while(queue.length){
+      const cur = queue.shift(); compNodes.push(cur);
+      adj[cur].forEach(({edge,other})=>{
+        edgeIds.add(edge.id);
+        if(!visited.has(other)){ visited.add(other); queue.push(other); }
+      });
+    }
+    if(edgeIds.size > compNodes.length-1){
+      problems.push({ nodes: compNodes.map(id=> (nodeById(id)||{}).name || id) });
+    }
+  });
+  return problems;
+}
+
+function ownPQ(node){
+  const t = NODE_TYPES[node.type];
+  if(!t.powerField) return {P:0,Q:0};
+  const P = parseFloat(node.props.P)||0;
+  const cos = Math.min(1, Math.max(0.01, parseFloat(node.props.cos)||1));
+  const sign = t.signedRole==='inject' ? -1 : 1;
+  const phi = Math.acos(cos);
+  return { P: sign*P, Q: sign*P*Math.tan(phi) };
+}
+
+function computeFlows(adj){
+  const visited = new Set();
+  const edgeFlow = {};
+  Object.keys(adj).forEach(start=>{
+    if(visited.has(start)) return;
+    const order=[]; const parentOf={}; const parentEdge={};
+    const stack=[start]; visited.add(start);
+    while(stack.length){
+      const cur = stack.pop(); order.push(cur);
+      adj[cur].forEach(({edge,other})=>{
+        if(visited.has(other)) return;
+        visited.add(other); parentOf[other]=cur; parentEdge[other]=edge; stack.push(other);
+      });
+    }
+    const sum = {};
+    order.forEach(id=> sum[id] = ownPQ(nodeById(id)) );
+    for(let i=order.length-1;i>=0;i--){
+      const id=order[i]; const p=parentOf[id];
+      if(p!==undefined){
+        sum[p].P += sum[id].P; sum[p].Q += sum[id].Q;
+        const S = Math.hypot(sum[id].P, sum[id].Q);
+        edgeFlow[parentEdge[id].id] = { P:sum[id].P, Q:sum[id].Q, S };
+      }
+    }
+  });
+  return edgeFlow;
+}
+
+function computeNearestIsc(adj){
+  const dist={}, val={};
+  const queue=[];
+  diagram.nodes.forEach(n=>{
+    const v = parseFloat(n.props.Isc);
+    if(!isNaN(v) && v>0){ dist[n.id]=0; val[n.id]=v; queue.push(n.id); }
+  });
+  let qi=0;
+  while(qi<queue.length){
+    const cur = queue[qi++];
+    (adj[cur]||[]).forEach(({other})=>{
+      if(!(other in dist)){ dist[other]=dist[cur]+1; val[other]=val[cur]; queue.push(other); }
+    });
+  }
+  return {dist,val};
+}
+function iscForEdge(e, nearest){
+  const du = nearest.dist[e.from], dv = nearest.dist[e.to];
+  if(du===undefined && dv===undefined) return null;
+  if(dv===undefined || (du!==undefined && du<=dv)) return nearest.val[e.from];
+  return nearest.val[e.to];
+}
+
+function evaluateEdge(e, flow, iscKA){
+  const p = e.props;
+  const U = parseFloat(p.U) || VCLASS_DEFAULT_U[p.voltageClass] || 0.4;
+  const phase = parseInt(p.phase)||3;
+  const S_app = flow.S;
+  const cosEff = p.cosOverride!=='' && p.cosOverride!=null ? parseFloat(p.cosOverride) : (S_app>0 ? Math.abs(flow.P)/S_app : 0.85);
+  const parallel = Math.max(1, parseInt(p.parallel)||1);
+  const Itotal = phase===3 ? S_app/(Math.sqrt(3)*U) : S_app/U;
+  const Iper = Itotal/parallel;
+
+  const table = AMPACITY_TABLES[p.voltageClass] || AMPACITY_TABLES.LV;
+  const tempF = TEMP_FACTOR[parseInt(p.temp)] ?? 1;
+  const groupF = GROUP_FACTOR[parseInt(p.group)] ?? 1;
+  const matF = p.material==='Al' ? AL_FACTOR : 1;
+  const combinedF = tempF*groupF*matF;
+  const row = table.find(r=> Math.abs(r.s-parseFloat(p.S))<0.01 );
+  let ampacityPass=null, ratedCurrent=null, suggestedS=null;
+  if(row){ ratedCurrent = row.i*combinedF; ampacityPass = ratedCurrent >= Iper; }
+  for(const r of table){ if(r.i*combinedF >= Iper){ suggestedS = r.s; break; } }
+
+  const rho = p.material==='Al' ? 0.028 : 0.0175;
+  const Sarea = parseFloat(p.S)||1;
+  const L = parseFloat(p.length)||0;
+  const x0 = VCLASS_DEFAULT_X0[p.voltageClass] || 0.08;
+  const R = rho*L/(Sarea*parallel);
+  const X = (x0/1000)*L/parallel;
+  const sinPhi = Math.sqrt(Math.max(0, 1-cosEff*cosEff));
+  const dU = phase===3 ? Math.sqrt(3)*Itotal*(R*cosEff+X*sinPhi) : 2*Itotal*(R*cosEff+X*sinPhi);
+  const Uvolts = U*1000;
+  const vdropPct = Uvolts>0 ? (dU/Uvolts)*100 : 0;
+  const vdropLimit = parseFloat(p.vdropLimit)||5;
+  const vdropPass = vdropPct<=vdropLimit;
+
+  let sccPass=null, sccMinS=null;
+  if(iscKA){
+    const k = parseFloat(p.k)||115;
+    const IscA = iscKA*1000;
+    const t = parseFloat(p.faultTime)||0.5;
+    sccMinS = (IscA*Math.sqrt(t))/k;
+    sccPass = (Sarea*parallel) >= sccMinS;
+  }
+
+  return { Itotal, Iper, cosEff, ampacityPass, ratedCurrent, suggestedS, vdropPct, vdropLimit, vdropPass, sccMinS, sccPass, iscKA };
+}
+function overallStatus(calc){
+  if(!calc || calc.error) return 'unknown';
+  if(calc.ampacityPass===false || calc.vdropPass===false || calc.sccPass===false) return 'bad';
+  if(calc.ampacityPass===null || calc.sccPass===null) return 'warn';
+  return 'ok';
+}
+
+function runCheck(){
+  const adj = buildAdjacency();
+  const cycles = detectCycles(adj);
+  const edgeFlow = computeFlows(adj);
+  const nearest = computeNearestIsc(adj);
+  diagram.edges.forEach(e=>{
+    if(e.isOpen){ e.calc=null; return; }
+    const flow = edgeFlow[e.id];
+    if(!flow){ e.calc = { error:'Không tính được — đoạn cáp thuộc vòng kín chưa có điểm mở, hoặc bị cô lập khỏi phần còn lại.' }; return; }
+    const iscKA = iscForEdge(e, nearest);
+    e.calc = evaluateEdge(e, flow, iscKA);
+  });
+  lastCycles = cycles;
+  saveLocal();
+  render();
+  renderPopup();
+  renderResults();
+  switchSideTab('results');
+}
+let lastCycles = [];
+
+function renderResults(){
+  const panel = document.getElementById('panel-results');
+  const evaluated = diagram.edges.filter(e=>!e.isOpen && e.calc);
+  if(evaluated.length===0 && lastCycles.length===0){
+    panel.innerHTML = '<div class="empty-msg">Chưa có kết quả — bấm "Kiểm tra sơ đồ".</div>';
+    return;
+  }
+  let ok=0,warn=0,bad=0,unk=0;
+  evaluated.forEach(e=>{
+    const s = overallStatus(e.calc);
+    if(s==='ok') ok++; else if(s==='warn') warn++; else if(s==='bad') bad++; else unk++;
+  });
+  let html = '';
+  if(lastCycles.length){
+    html += `<div class="warn-box">⚠️ Phát hiện vòng kín chưa có điểm mở ở: ${lastCycles.map(c=>escapeXml(c.nodes.join(' – '))).join('; ')}. Hãy chọn một đoạn cáp trong vòng và bật "Điểm mở (tie switch)" để app tính toán.</div>`;
+  }
+  html += `<div class="summary-cards">
+    <div class="scard"><div class="n" style="color:var(--ok)">${ok}</div><div class="l">Đạt</div></div>
+    <div class="scard"><div class="n" style="color:var(--bad)">${bad}</div><div class="l">Không đạt</div></div>
+    <div class="scard"><div class="n" style="color:var(--warn)">${warn}</div><div class="l">Cảnh báo/thiếu dữ liệu</div></div>
+    <div class="scard"><div class="n" style="color:var(--unknown)">${unk}</div><div class="l">Chưa xác định</div></div>
+  </div>`;
+  html += `<table class="result-tbl"><tr><th>Đoạn cáp</th><th>I (A)</th><th>Trạng thái</th></tr>`;
+  evaluated.forEach(e=>{
+    const a=nodeById(e.from), b=nodeById(e.to);
+    const s = overallStatus(e.calc);
+    const iText = e.calc.error ? '—' : e.calc.Iper.toFixed(1);
+    html += `<tr data-goto="${e.id}"><td>${escapeXml(a?a.name:'?')} → ${escapeXml(b?b.name:'?')}</td><td>${iText}</td><td><span class="status-dot ${s}"></span>${statusText(s)}</td></tr>`;
+  });
+  html += `</table>`;
+  panel.innerHTML = html;
+  panel.querySelectorAll('tr[data-goto]').forEach(row=>{
+    row.addEventListener('click', ()=> selectItem('edge', row.dataset.goto));
+  });
+}
+function statusText(s){ return {ok:'Đạt',warn:'Cảnh báo',bad:'Không đạt',unknown:'Chưa rõ'}[s]||s; }
+
+document.getElementById('btn-run').onclick = runCheck;
+
+// ============================= SETTINGS PANEL =============================
+function renderSettings(){
+  const panel = document.getElementById('panel-settings');
+  let html = `<div class="prop-title">Bảng dòng điện cho phép (mặc định)</div>
+    <div class="note" style="margin-bottom:10px;">Có thể chỉnh sửa trực tiếp để dùng bảng tra riêng của dự án / catalog nhà sản xuất cáp. Dùng chung hệ số hiệu chỉnh nhiệt độ &amp; số mạch cho cả 3 cấp điện áp.</div>`;
+  ['LV','MV','HV'].forEach(cls=>{
+    const label = cls==='LV'?'Hạ thế (LV)':cls==='MV'?'Trung thế (MV)':'Cao thế (HV)';
+    html += `<details class="tbl-edit" open><summary>${label}</summary><table class="mini-tbl" data-cls="${cls}">
+      <tr><th>mm²</th>${AMPACITY_TABLES[cls].map(r=>`<th>${r.s}</th>`).join('')}</tr>
+      <tr><td>A</td>${AMPACITY_TABLES[cls].map(r=>`<td><input data-s="${r.s}" value="${r.i}"></td>`).join('')}</tr>
+    </table></details>`;
+  });
+  html += `<div class="note">Hệ số k ngắn mạch: Cu/PVC=115, Cu/XLPE=143, Al/PVC=76, Al/XLPE=94 (IEC 60364-4-43). Ngắn mạch mỗi đoạn cáp dùng giá trị Isc của thanh cái/nguồn gần nhất đã khai báo (giả định thiên an toàn, chưa suy giảm qua tổng trở đường đi). Đây là công cụ hỗ trợ tính toán sơ bộ — cần đối chiếu tiêu chuẩn và thẩm định bởi kỹ sư điện trước khi áp dụng vào thiết kế chính thức.</div>`;
+  panel.innerHTML = html;
+  panel.querySelectorAll('.mini-tbl').forEach(tbl=>{
+    const cls = tbl.dataset.cls;
+    tbl.querySelectorAll('input').forEach(inp=>{
+      inp.addEventListener('input', ()=>{
+        const s = parseFloat(inp.dataset.s);
+        const row = AMPACITY_TABLES[cls].find(r=>r.s===s);
+        if(row) row.i = parseFloat(inp.value)||row.i;
+        saveLocal();
+      });
+    });
+  });
+}
+
+// ============================= EXPORT / IMPORT / CLEAR =============================
+document.getElementById('btn-export').onclick = ()=>{
+  const blob = new Blob([JSON.stringify({diagram, ampacity:AMPACITY_TABLES}, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'so-do-cap-dien.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+};
+document.getElementById('btn-import').onclick = ()=> document.getElementById('file-import').click();
+document.getElementById('file-import').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    try{
+      const data = JSON.parse(reader.result);
+      if(data.diagram){ diagram = data.diagram; }
+      if(data.ampacity){ Object.keys(data.ampacity).forEach(k=>{ if(AMPACITY_TABLES[k]) AMPACITY_TABLES[k]=data.ampacity[k]; }); }
+      recomputeUid();
+      selected=null; lastCycles=[];
+      saveLocal(); fitView(); render(); closePopup(); renderSettings();
+      document.getElementById('panel-results').innerHTML = '<div class="empty-msg">Bấm "Kiểm tra sơ đồ" để xem kết quả.</div>';
+      showToast('Đã nhập sơ đồ từ file JSON.');
+    }catch(err){ showToast('File JSON không hợp lệ.', 'error'); }
+  };
+  reader.readAsText(file);
+  e.target.value='';
+});
+document.getElementById('btn-clear').onclick = ()=>{
+  showConfirm('Xóa toàn bộ sơ đồ hiện tại? Hành động này không thể hoàn tác.', ()=>{
+    diagram = {nodes:[], edges:[]}; selected=null; lastCycles=[];
+    saveLocal(); render(); closePopup();
+    document.getElementById('panel-results').innerHTML = '<div class="empty-msg">Bấm "Kiểm tra sơ đồ" để xem kết quả.</div>';
+  });
+};
+document.getElementById('btn-example').onclick = ()=>{
+  const doLoad = ()=>{
+    selected=null; lastCycles=[]; closePopup();
+    loadExample();
+    document.getElementById('panel-results').innerHTML = '<div class="empty-msg">Bấm "Kiểm tra sơ đồ" để xem kết quả.</div>';
+  };
+  if(diagram.nodes.length) showConfirm('Tải sơ đồ mẫu sẽ thay thế sơ đồ hiện tại. Tiếp tục?', doLoad);
+  else doLoad();
+};
+
+// ============================= INIT =============================
+resizeSvg();
+if(!loadLocal()){ loadExample(); }
+fitView();
+render();
+closePopup();
+renderSettings();
+</script>
+</body>
+</html>
